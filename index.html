@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hogwarts Rock Academy — Regalo de Esther y Mauri</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <!-- Starfield & Ambient Sparkles -->
+    <div class="bg-noise" aria-hidden="true"></div>
+
+    <!-- Top RPG HUD -->
+    <header class="rpg-hud">
+      <div class="hud-left">
+        
+        <div>
+          <div class="hud-title">HOGWARTS ROCK</div>
+          <div class="hud-sub">Regalo de Esther &amp; Mauri</div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-main-card" class="pixel-btn btn-sm">🎁 Portada</button>
+        <button id="btn-album" class="pixel-btn btn-sm btn-gold">
+          📖 Álbum (<span id="hud-count">0</span>/11)
+        </button>
+        <button id="btn-hud-reset" class="pixel-btn btn-sm btn-danger" title="Reiniciar progreso">
+          ↺ Reiniciar
+        </button>
+      </div>
+
+      <div class="hud-music">
+        <button id="btn-music-toggle" class="pixel-btn btn-sm" title="Reproducir / Pausar música">
+          🎵 <span id="music-status">OFF</span>
+        </button>
+        <button id="btn-music-next" class="pixel-btn btn-sm" title="Cambiar canción 8-bit">
+          ⏭️
+        </button>
+        <div id="music-eq" class="music-eq" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <span id="music-track-name" class="music-track-label">Castillo Encantado</span>
+      </div>
+    </header>
+
+    <!-- Main Castle Hub -->
+    <main class="castle-shell">
+      <div id="finale-banner" class="finale-banner hidden">
+        <span>🏆 ¡Has conseguido los 11 recuerdos! El Gran Salón te espera 🏆</span>
+        <button id="btn-open-finale" class="pixel-btn btn-gold">✨ VER MENSAJE FINAL ✨</button>
+      </div>
+
+      <div class="castle-frame">
+        <canvas id="castle-canvas"></canvas>
+
+        <!-- Mobile / Quick D-Pad -->
+        <div class="mobile-controls" aria-label="Controles táctiles">
+          <div class="dpad">
+            <button class="dpad-btn up" data-key="arrowup">▲</button>
+            <div class="dpad-mid">
+              <button class="dpad-btn left" data-key="arrowleft">◀</button>
+              <button class="dpad-btn down" data-key="arrowdown">▼</button>
+              <button class="dpad-btn right" data-key="arrowright">▶</button>
+            </div>
+          </div>
+          <button id="btn-dpad-enter" class="pixel-btn btn-gold">⚡ ENTRAR</button>
+        </div>
+      </div>
+
+      <p class="controls-tip">
+        <strong>WASD / Flechas</strong> para caminar · <strong>Click / Tap</strong> en cualquier sala para jugar.
+      </p>
+
+      <!-- 4 Room Quick Cards -->
+      <section id="room-cards" class="room-cards"></section>
+    </main>
+
+    <!-- 1. Welcome / Main Card Modal (todos.jpeg) -->
+    <div id="welcome-modal" class="modal-backdrop">
+      <div class="pixel-modal welcome-card">
+        <div class="welcome-top-badge">✨ EDICIÓN ESPECIAL DE CUMPLEAÑOS ✨</div>
+        <h1 class="pixel-heading">¡FELIZ CUMPLEAÑOS!</h1>
+        <p class="from-line">Un regalo hecho con mucho cariño de parte de <strong>Esther y Mauri</strong></p>
+
+        <div class="main-photo-wrap">
+          <div class="pixel-crown">👑</div>
+          <img src="assets/photos/todos.jpeg" alt="Foto principal con amigos" class="main-photo" />
+        </div>
+
+        <blockquote class="bible-scroll">
+          <p id="welcome-verse-text"></p>
+          <footer id="welcome-verse-ref"></footer>
+        </blockquote>
+
+        <p class="welcome-intro" id="welcome-intro"></p>
+
+        <button id="btn-start-adventure" class="pixel-btn btn-gold btn-lg">
+          ⚡ ENTRAR AL CASTILLO &amp; ENCENDER MÚSICA ⚡
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Mini-Game Modal -->
+    <div id="game-modal" class="modal-backdrop hidden">
+      <div class="pixel-modal game-modal-box">
+        <div class="modal-topbar">
+          <span id="game-room-badge" class="badge-purple">Sala Mágica</span>
+          <button id="btn-exit-game" class="pixel-btn btn-sm">← Volver al Castillo</button>
+        </div>
+        <div id="game-stage"></div>
+        <div id="game-room-rewards" class="room-rewards-strip"></div>
+      </div>
+    </div>
+
+    <!-- 3. Room Complete Celebration Overlay -->
+    <div id="room-clear-modal" class="modal-backdrop hidden">
+      <div class="pixel-modal clear-card">
+        <h2 class="pixel-heading">🎉 ¡PRUEBA SUPERADA! 🎉</h2>
+        <p id="clear-subtitle" class="from-line"></p>
+        <div id="clear-photos" class="clear-photos-grid"></div>
+        <div class="clear-actions">
+          <button id="btn-clear-continue" class="pixel-btn btn-gold">🏰 Seguir en el Castillo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Spellbook Album Modal -->
+    <div id="album-modal" class="modal-backdrop hidden">
+      <div class="pixel-modal album-card">
+        <div class="modal-topbar">
+          <h2 class="pixel-heading-sm">📖 ÁLBUM DE RECUERDOS (<span id="album-count">0</span>/11)</h2>
+          <button id="btn-close-album" class="pixel-btn btn-sm">✕ Cerrar</button>
+        </div>
+        <p class="album-sub">Supera los mini-juegos del castillo para revelar todas las fotos donde apareces tú.</p>
+        <div id="album-grid" class="album-grid"></div>
+        <div class="album-footer">
+          <button id="btn-reset-progress" class="pixel-btn btn-sm btn-danger">↺ Reiniciar Aventura</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Grand Finale Modal -->
+    <div id="finale-modal" class="modal-backdrop hidden">
+      <canvas id="fireworks-canvas" class="fireworks-layer"></canvas>
+      <div class="pixel-modal finale-card">
+        <div class="welcome-top-badge">🏆 GRAN SALÓN DE HOGWARTS ROCK 🏆</div>
+        <h2 class="pixel-heading" id="finale-title"></h2>
+        <p class="from-line" id="finale-subtitle"></p>
+
+        <div class="finale-message-box" id="finale-messages"></div>
+
+        <blockquote class="bible-scroll bible-blessing">
+          <p id="finale-verse-text"></p>
+          <footer id="finale-verse-ref"></footer>
+        </blockquote>
+
+        <p class="finale-signature" id="finale-from"></p>
+
+        <h3 class="pixel-heading-sm" style="margin-top: 18px;">📸 Tu Colección Completa Desbloqueada</h3>
+        <div id="finale-gallery" class="finale-gallery"></div>
+
+        <div class="clear-actions" style="margin-top: 18px;">
+          <button id="btn-close-finale" class="pixel-btn btn-gold">🏰 Volver al Castillo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Photo Lightbox -->
+    <div id="lightbox-modal" class="modal-backdrop hidden">
+      <div class="pixel-modal lightbox-card">
+        <div class="modal-topbar">
+          <span id="lb-title" class="badge-gold">Recuerdo</span>
+          <button id="btn-close-lb" class="pixel-btn btn-sm">✕ Cerrar</button>
+        </div>
+        <img id="lb-img" src="" alt="Foto recuerdo" class="lb-image" />
+        <p id="lb-caption" class="lb-caption"></p>
+      </div>
+    </div>
+
+    <!-- Unlock Toast Notification -->
+    <div id="unlock-toast" class="unlock-toast hidden">
+      <img id="toast-img" src="" alt="Foto desbloqueada" />
+      <div>
+        <div class="toast-kicker">✨ ¡FOTO DESBLOQUEADA!</div>
+        <div id="toast-title" class="toast-title"></div>
+      </div>
+    </div>
+
+    <script defer src="js/data.js"></script>
+    <script defer src="js/audio.js"></script>
+    <script defer src="js/castle.js"></script>
+    <script defer src="js/games.js"></script>
+    <script defer src="js/main.js"></script>
+  </body>
+</html>
