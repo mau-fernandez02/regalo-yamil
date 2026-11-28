@@ -64,6 +64,65 @@ function closeModalAnimated(modalEl, callback) {
   }, 150);
 }
 
+/**
+ * Aplica onerror fallback a cualquier <img> de fotos del proyecto.
+ * Prueba extensiones alternativas (.jpg, .JPG, .JPEG, .png) y si todas fallan
+ * muestra un placeholder pixel-art estilizado sin icono de imagen rota.
+ */
+function attachImgFallback(imgEl) {
+  if (!imgEl || imgEl.dataset.fallbackAttached) return;
+  imgEl.dataset.fallbackAttached = "1";
+
+  const FALLBACK_EXTS = [".jpg", ".JPG", ".JPEG", ".jpeg", ".png"];
+
+  imgEl.addEventListener("error", function onImgError() {
+    const src = imgEl.src || "";
+    // Extraer la extensión actual y la base
+    const match = src.match(/^(.*?)(\.[^./?#]+)?(\?.*)?$/);
+    if (!match) return showPlaceholder(imgEl);
+
+    const base = match[1] || "";
+    const currentExt = (match[2] || "").toLowerCase();
+
+    // Encontrar la siguiente extensión a probar
+    const remaining = FALLBACK_EXTS.filter((ext) => ext.toLowerCase() !== currentExt);
+    if (!imgEl.dataset.fallbackIndex) imgEl.dataset.fallbackIndex = "0";
+
+    const idx = parseInt(imgEl.dataset.fallbackIndex, 10);
+    if (idx >= remaining.length) {
+      imgEl.removeEventListener("error", onImgError);
+      showPlaceholder(imgEl);
+      return;
+    }
+    imgEl.dataset.fallbackIndex = String(idx + 1);
+    imgEl.src = base + remaining[idx];
+  });
+}
+
+function showPlaceholder(imgEl) {
+  imgEl.style.display = "none";
+  const wrap = imgEl.parentElement;
+  if (!wrap || wrap.querySelector(".img-placeholder")) return;
+  const ph = document.createElement("div");
+  ph.className = "img-placeholder";
+  ph.setAttribute("aria-label", imgEl.alt || "Foto");
+  ph.innerHTML = `<span>📸</span><small>${imgEl.alt || "Foto"}</small>`;
+  wrap.appendChild(ph);
+}
+
+/** Aplica el fallback a todos los <img> de fotos presentes o futuros en el DOM. */
+function applyImgFallbacksToScope(root) {
+  const scope = root || document;
+  scope.querySelectorAll("img[src*='assets/photos']").forEach(attachImgFallback);
+  scope.querySelectorAll("img[src*='assets/photos']").forEach((img) => {
+    // Si ya falló antes de que se adjuntara el listener (carga muy rápida)
+    if (!img.complete || img.naturalWidth === 0) attachImgFallback(img);
+  });
+}
+
+// Aplicar al cargar la página
+document.addEventListener("DOMContentLoaded", () => applyImgFallbacksToScope(document));
+
 // Populate Welcome & Finale text
 document.getElementById("welcome-verse-text").textContent = MAIN_CARD.verseText;
 document.getElementById("welcome-verse-ref").textContent = MAIN_CARD.verseRef;
@@ -185,6 +244,7 @@ function unlockPhoto(photoId) {
     toast.classList.remove("hidden");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.add("hidden"), 3400);
+    attachImgFallback(document.getElementById("toast-img"));
   }
 
   // Update rewards strip if game modal is open
@@ -207,6 +267,7 @@ function renderRoomRewardsStrip(roomId) {
       `;
     })
     .join("");
+  applyImgFallbacksToScope(gameRoomRewards);
 }
 
 function openRoomGame(roomId) {
@@ -279,6 +340,7 @@ function handleRoomComplete(roomId) {
   clearPhotos.querySelectorAll(".album-item").forEach((el) => {
     el.addEventListener("click", () => openLightbox(Number(el.dataset.photoId)));
   });
+  applyImgFallbacksToScope(clearPhotos);
 
   const continueBtn = document.getElementById("btn-clear-continue");
   if (unlockedIds.size >= PHOTOS.length && !finaleShownOnce) {
@@ -348,6 +410,7 @@ function openFinale() {
       showLightboxDirect(item.src, item.title, item.caption);
     });
   });
+  applyImgFallbacksToScope(gallery);
 
   finaleModal.classList.remove("hidden");
   startFireworks();
@@ -387,6 +450,7 @@ function openAlbum() {
   grid.querySelectorAll(".album-item.unlocked").forEach((el) => {
     el.addEventListener("click", () => openLightbox(Number(el.dataset.photoId)));
   });
+  applyImgFallbacksToScope(grid);
 
   albumModal.classList.remove("hidden");
 }
